@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#f6faf5;color:#173322;padding:16px 16px 90px}
+h1{margin:4px 0 14px;font-size:26px}input,select{width:100%;padding:13px;margin:5px 0;border:1px solid #cdddcf;border-radius:8px;font-size:15px;background:#fff}
+button{background:#1f7a46;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px}.wide{width:100%;margin-top:12px;padding:14px}
+.row{display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #e1ebe2;padding:12px}.row .i{font-size:38px}.row .t{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #cdddcf}nav button{flex:1;background:none;color:#173322;padding:18px 4px}
+</style></head><body><main id="m"></main><nav><button onclick="go('home')">Shop</button><button onclick="go('cart')">Cart (<span id="n">0</span>)</button><button onclick="go('orders')">Orders</button><button onclick="go('account')">Account</button></nav>
+<script>
+const P=[['🍎','Apple','Fruits',180],['🍌','Banana','Fruits',60],['🥭','Mango','Fruits',220],['🍊','Orange','Fruits',120],['🍅','Tomato','Vegetables',40],['🥕','Carrot','Vegetables',50],['🥔','Potato','Vegetables',30],['🥛','Milk (1 L)','Dairy',68]];
+function load(k,d){try{return JSON.parse(localStorage[k])}catch(e){return d}}
+let cart=load('cart',{}),orders=load('orders',[]),user=load('user',null),hist=['home'],cat='All',q='';
+const m=document.getElementById('m');
+const unit=i=>P[i][1].startsWith('Milk')?'pack':'kg';
+const total=()=>Object.entries(cart).reduce((s,[i,c])=>s+P[i][3]*c,0);
+const row=(i,right)=>`<div class="row"><span class="i">${P[i][0]}</span><div class="t" onclick="go('item',${i})"><b>${P[i][1]}</b><br>₹${P[i][3]} per ${unit(i)}</div>${right}</div>`;
+function save(){localStorage.cart=JSON.stringify(cart);localStorage.orders=JSON.stringify(orders);document.getElementById('n').textContent=Object.values(cart).reduce((a,b)=>a+b,0)}
+function add(i,d){cart[i]=(cart[i]||0)+d;if(cart[i]<1)delete cart[i];save();if(d<0||hist.at(-1)=='cart')show()}
+function list(){document.getElementById('list').innerHTML=P.map((p,i)=>(cat=='All'||p[2]==cat)&&p[1].toLowerCase().includes(q.toLowerCase())?row(i,`<button onclick="add(${i},1);this.textContent='Added'">Add</button>`):'').join('')||'No items match. Try another name.'}
+let item=0;
+function go(s,i){if(i!=null)item=i;hist.push(s);show()}
+function back(){if(hist.length<2)return false;hist.pop();show();return true}
+function show(){const s=hist.at(-1);scrollTo(0,0);
+if(s=='home'){m.innerHTML=`<h1>FreshBasket</h1><input placeholder="Search fruit, vegetables, milk" oninput="q=this.value;list()"><select onchange="cat=this.value;list()">${['All','Fruits','Vegetables','Dairy'].map(c=>`<option ${c==cat?'selected':''}>${c}</option>`).join('')}</select><div id="list"></div>`;q='';list()}
+if(s=='item')m.innerHTML=`<h1>${P[item][0]} ${P[item][1]}</h1><p>${P[item][2]}, ₹${P[item][3]} per ${unit(item)}</p><button class="wide" onclick="add(${item},1);go('cart')">Add to cart</button>`;
+if(s=='cart')m.innerHTML='<h1>Your cart</h1>'+(total()?Object.entries(cart).map(([i,c])=>row(+i,`<button onclick="add(${i},-1)">−</button>${c}<button onclick="add(${i},1)">+</button>`)).join('')+`<h3>Total ₹${total()}</h3><button class="wide" onclick="go('${user?'checkout':'account'}')">Checkout</button>`:'Your cart is empty. Add items from Shop.');
+if(s=='account')m.innerHTML=`<h1>${user?'Your details':'Sign up'}</h1><input id="un" placeholder="Name"><input id="ph" type="tel" placeholder="Mobile number"><input id="ad" placeholder="Delivery address"><button class="wide" onclick="signup()">Save details</button>`;
+if(s=='account'&&user){un.value=user.n;ph.value=user.p;ad.value=user.a}
+if(s=='checkout')m.innerHTML=`<h1>Checkout</h1><p id="to"></p><select id="pay"><option>Cash on delivery</option><option>UPI on delivery</option></select><h3>Total ₹${total()}</h3><button class="wide" onclick="order()">Place order</button>`;
+if(s=='checkout')to.textContent=user.n+', '+user.a;
+if(s=='orders')m.innerHTML='<h1>Your orders</h1>'+(orders.map(o=>`<div class="row"><div class="t"><b>Order ${o.id}</b><br>${o.items}<br>₹${o.total}, ${o.pay}<br>Status: placed</div></div>`).join('')||'No orders yet.')}
+function signup(){const n=un.value.trim(),p=ph.value.trim(),a=ad.value.trim();if(!n||!/^\d{10}$/.test(p)||!a)return alert('Enter name, 10-digit mobile number and address.');user={n,p,a};localStorage.user=JSON.stringify(user);go(total()?'checkout':'home')}
+function order(){if(!total())return;orders.unshift({id:orders.length+1,items:Object.entries(cart).map(([i,c])=>P[i][1]+' × '+c).join(', '),total:total(),pay:pay.value});cart={};save();hist=['home'];go('orders')}
+save();show();
+</script></body></html>
